@@ -50,6 +50,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#mainContent" data-i18n="skip_content">Aller au contenu</a>
   <header class="header">
     <a class="logo" href="#home" aria-label="SSTPW - Accueil" data-i18n-aria-label="home_label">
       <span class="logo-mark">SSTPW</span>
@@ -73,7 +74,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent">
     <section class="hero" id="home">
       <div class="hero-content">
         <p class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="hero_eyebrow">Entreprise de bâtiment à Sfax</span></p>
@@ -162,6 +163,27 @@
       </div>
     </section>
 
+    <section class="section faq-section" id="faq">
+      <div class="section-heading">
+        <p class="eyebrow"><span data-i18n="faq_eyebrow">Questions fréquentes</span></p>
+        <h2 data-i18n="faq_title">Des réponses rapides.</h2>
+      </div>
+      <div class="faq-list">
+        <details>
+          <summary data-i18n="faq1_question">Où se trouve SSTPW ?</summary>
+          <p data-i18n="faq1_answer">SSTPW est basée à Sfax, en Tunisie.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq2_question">Quels travaux réalise SSTPW ?</summary>
+          <p data-i18n="faq2_answer">Bâtiment, génie civil, maçonnerie, enduits, plomberie, travaux publics, piscines et aménagements.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq3_question">Comment demander un devis ?</summary>
+          <p data-i18n="faq3_answer">Appelez-nous ou envoyez votre projet directement depuis le formulaire ou WhatsApp.</p>
+        </details>
+      </div>
+    </section>
+
     <section class="section approach-section" id="approach">
       <div class="section-heading">
         <p class="eyebrow"><span data-i18n="approach_eyebrow">Votre projet</span></p>
@@ -209,12 +231,37 @@
     <p data-i18n="footer_slogan">Construire aujourd'hui, pour demain</p>
     <p dir="ltr">© 2026 SSTPW</p>
   </footer>
+  <aside class="ollama-chat" id="ollamaChat" aria-label="Assistant SSTPW">
+    <button class="ollama-toggle" id="ollamaToggle" type="button" aria-controls="ollamaPanel" aria-expanded="false">
+      <span class="ollama-toggle-icon" aria-hidden="true">AI</span>
+      <span data-i18n="chat_toggle">Assistant SSTPW</span>
+    </button>
+    <section class="ollama-panel" id="ollamaPanel" aria-label="Chat assistant" hidden>
+      <header class="ollama-header">
+        <div>
+          <p class="ollama-kicker" data-i18n="chat_kicker">Assistant local</p>
+          <h2 data-i18n="chat_title">Besoin d'aide pour votre projet ?</h2>
+        </div>
+        <button class="ollama-close" id="ollamaClose" type="button" aria-label="Fermer" data-i18n-aria-label="chat_close">×</button>
+      </header>
+      <div class="ollama-messages" id="ollamaMessages" role="log" aria-live="polite">
+        <p class="ollama-message is-assistant" data-i18n="chat_welcome">Bonjour. Décrivez votre projet de construction ou posez-moi une question sur nos services.</p>
+      </div>
+      <p class="ollama-status" id="ollamaStatus" role="status" aria-live="polite"></p>
+      <form class="ollama-form" id="ollamaForm">
+        <label class="sr-only" for="ollamaInput" data-i18n="chat_label">Votre message</label>
+        <textarea id="ollamaInput" rows="2" data-i18n-placeholder="chat_placeholder" placeholder="Votre message..." required></textarea>
+        <button type="submit" id="ollamaSend" data-i18n="chat_send">Envoyer</button>
+      </form>
+    </section>
+  </aside>
   <button class="back-to-top" id="backToTop" type="button" aria-label="Retour en haut" data-i18n-aria-label="back_to_top" hidden>
     <span aria-hidden="true">↑</span>
   </button>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js"></script>
-  <script src="gallery.js"></script>
+  <script src="ollama-config.js"></script>
+  <script src="script.js?v=20261201"></script>
+  <script src="gallery.js?v=20261201"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 const translations = {
   fr: {
     title: "SSTPW | Bâtiment et travaux à Sfax, Tunisie",
+    skip_content: "Aller au contenu",
     description: "SSTPW réalise vos travaux de bâtiment, génie civil, maçonnerie, plomberie, travaux publics et piscines à Sfax, en Tunisie. Contactez-nous pour un devis.",
     company: "Société de Service et Travaux PB Wassim",
     home_label: "SSTPW - Accueil",
@@ -71,10 +72,30 @@ const translations = {
     form_invalid_phone: "Veuillez saisir un numéro de téléphone valide.",
     footer_slogan: "Construire aujourd'hui, pour demain",
     back_to_top: "Retour en haut",
-    lang_switch: "عربي"
+    lang_switch: "عربي",
+    chat_toggle: "Assistant SSTPW",
+    chat_kicker: "Assistant local",
+    chat_title: "Besoin d'aide pour votre projet ?",
+    chat_close: "Fermer",
+    chat_welcome: "Bonjour. Décrivez votre projet de construction ou posez-moi une question sur nos services.",
+    chat_label: "Votre message",
+    chat_placeholder: "Votre message...",
+    chat_send: "Envoyer",
+    chat_thinking: "Réponse en cours...",
+    chat_error: "Impossible de contacter Ollama. Vérifiez qu'Ollama est démarré et autorisé depuis ce site.",
+    chat_connecting: "Connexion à Ollama...",
+    faq_eyebrow: "Questions fréquentes",
+    faq_title: "Des réponses rapides.",
+    faq1_question: "Où se trouve SSTPW ?",
+    faq1_answer: "SSTPW est basée à Sfax, en Tunisie.",
+    faq2_question: "Quels travaux réalise SSTPW ?",
+    faq2_answer: "Bâtiment, génie civil, maçonnerie, enduits, plomberie, travaux publics, piscines et aménagements.",
+    faq3_question: "Comment demander un devis ?",
+    faq3_answer: "Appelez-nous ou envoyez votre projet directement depuis le formulaire ou WhatsApp."
   },
   ar: {
     title: "SSTPW | البناء والأشغال في صفاقس، تونس",
+    skip_content: "انتقل إلى المحتوى",
     description: "تقدم SSTPW خدمات البناء والهندسة المدنية والبناء والسباكة والأشغال العامة والمسابح في صفاقس، تونس. تواصل معنا لطلب عرض سعر.",
     company: "شركة خدمات وأشغال PB Wassim",
     home_label: "SSTPW - الرئيسية",
@@ -145,7 +166,26 @@ const translations = {
     form_invalid_phone: "يرجى إدخال رقم هاتف صالح.",
     footer_slogan: "نبني اليوم من أجل الغد",
     back_to_top: "العودة إلى أعلى",
-    lang_switch: "Français"
+    lang_switch: "Français",
+    chat_toggle: "مساعد SSTPW",
+    chat_kicker: "مساعد محلي",
+    chat_title: "هل تحتاج مساعدة في مشروعك؟",
+    chat_close: "إغلاق",
+    chat_welcome: "مرحبًا. صِف مشروع البناء الخاص بك أو اسألني عن خدماتنا.",
+    chat_label: "رسالتك",
+    chat_placeholder: "رسالتك...",
+    chat_send: "إرسال",
+    chat_thinking: "جارٍ إعداد الرد...",
+    chat_error: "تعذر الاتصال بـ Ollama. تأكد من تشغيله والسماح لهذا الموقع بالاتصال به.",
+    chat_connecting: "جارٍ الاتصال بـ Ollama...",
+    faq_eyebrow: "أسئلة شائعة",
+    faq_title: "إجابات سريعة.",
+    faq1_question: "أين تقع SSTPW؟",
+    faq1_answer: "تقع SSTPW في صفاقس، تونس.",
+    faq2_question: "ما هي الأشغال التي تنفذها SSTPW؟",
+    faq2_answer: "البناء والهندسة المدنية والبناء والتلبيس والسباكة والأشغال العمومية والمسابح والتهيئة.",
+    faq3_question: "كيف أطلب عرض سعر؟",
+    faq3_answer: "اتصل بنا أو أرسل مشروعك مباشرة عبر النموذج أو واتساب."
   }
 };
 
@@ -213,6 +253,15 @@ mainNav.addEventListener("click", event => {
   }
 });
 
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && navToggle.getAttribute("aria-expanded") === "true") {
+    navToggle.setAttribute("aria-expanded", "false");
+    navToggle.setAttribute("aria-label", translations[currentLang].menu_open);
+    mainNav.classList.remove("is-open");
+    navToggle.focus();
+  }
+});
+
 const backToTop = document.getElementById("backToTop");
 const updateBackToTop = () => {
   backToTop.hidden = window.scrollY < 500;
@@ -271,3 +320,125 @@ document.getElementById("contactForm").addEventListener("submit", event => {
 });
 
 setLanguage(currentLang);
+
+const ollamaChat = document.getElementById("ollamaChat");
+const ollamaToggle = document.getElementById("ollamaToggle");
+const ollamaPanel = document.getElementById("ollamaPanel");
+const ollamaClose = document.getElementById("ollamaClose");
+const ollamaForm = document.getElementById("ollamaForm");
+const ollamaInput = document.getElementById("ollamaInput");
+const ollamaSend = document.getElementById("ollamaSend");
+const ollamaMessages = document.getElementById("ollamaMessages");
+const ollamaStatus = document.getElementById("ollamaStatus");
+const ollamaHistory = [];
+
+function setOllamaOpen(isOpen) {
+  ollamaPanel.hidden = !isOpen;
+  ollamaToggle.setAttribute("aria-expanded", String(isOpen));
+  ollamaChat.classList.toggle("is-open", isOpen);
+  if (isOpen) ollamaInput.focus();
+}
+
+ollamaToggle.addEventListener("click", () => {
+  setOllamaOpen(ollamaPanel.hidden);
+});
+ollamaClose.addEventListener("click", () => setOllamaOpen(false));
+
+function appendOllamaMessage(role, text) {
+  const message = document.createElement("p");
+  message.className = `ollama-message ${role === "user" ? "is-user" : "is-assistant"}`;
+  message.textContent = text;
+  ollamaMessages.append(message);
+  ollamaMessages.scrollTop = ollamaMessages.scrollHeight;
+  return message;
+}
+
+async function sendToOllama(prompt) {
+  const config = window.SSTPW_OLLAMA_CONFIG || {};
+  const baseUrl = String(config.baseUrl || "http://localhost:11434").replace(/\/$/, "");
+  const model = String(config.model || "llama3.2");
+  const t = translations[currentLang];
+  const systemPrompt = currentLang === "ar"
+    ? "أنت مساعد خدمة عملاء لشركة SSTPW، وهي شركة بناء وأشغال عامة في صفاقس، تونس. أجب بالعربية التونسية أو العربية الفصحى بوضوح وباختصار، واشرح الخدمات بشكل مهني، ولا تقدم وعودًا أو أسعارًا نهائية."
+    : "Tu es l'assistant client de SSTPW, une entreprise de bâtiment et travaux publics basée à Sfax, Tunisie. Réponds en français ou en arabe selon la langue de l'utilisateur. Donne des réponses courtes, professionnelles et utiles. Ne promets pas de prix ou de délais définitifs.";
+
+  ollamaStatus.textContent = t.chat_thinking;
+  ollamaSend.disabled = true;
+  ollamaInput.disabled = true;
+  const assistantMessage = appendOllamaMessage("assistant", "");
+
+  try {
+    const response = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        stream: true,
+        messages: [
+          { role: "system", content: systemPrompt },
+          ...ollamaHistory,
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Ollama returned ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let answer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let boundary = buffer.indexOf("\n");
+      while (boundary !== -1) {
+        const line = buffer.slice(0, boundary).trim();
+        buffer = buffer.slice(boundary + 1);
+        if (line) {
+          const chunk = JSON.parse(line);
+          if (chunk.message?.content) {
+            answer += chunk.message.content;
+            assistantMessage.textContent = answer;
+            ollamaMessages.scrollTop = ollamaMessages.scrollHeight;
+          }
+        }
+        boundary = buffer.indexOf("\n");
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const chunk = JSON.parse(buffer.trim());
+      if (chunk.message?.content) {
+        answer += chunk.message.content;
+        assistantMessage.textContent = answer;
+      }
+    }
+
+    if (!answer.trim()) throw new Error("Empty Ollama response");
+    ollamaHistory.push({ role: "user", content: prompt });
+    ollamaHistory.push({ role: "assistant", content: answer });
+    ollamaStatus.textContent = "";
+  } catch (error) {
+    assistantMessage.remove();
+    ollamaStatus.textContent = t.chat_error;
+  } finally {
+    ollamaSend.disabled = false;
+    ollamaInput.disabled = false;
+    ollamaInput.focus();
+  }
+}
+
+ollamaForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const prompt = ollamaInput.value.trim();
+  if (!prompt) return;
+  appendOllamaMessage("user", prompt);
+  ollamaInput.value = "";
+  sendToOllama(prompt);
+});
