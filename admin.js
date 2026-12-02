@@ -143,7 +143,13 @@ function isMissingTableError(error) {
 }
 
 function formatLoginError(error) {
-    return String(error?.message || "");
+    const code = String(error?.code || "");
+    if (code === "invalid_credentials") return text("invalid_credentials");
+    if (code === "email_not_confirmed") return text("email_not_confirmed");
+    if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit") {
+          return text("login_rate_limited");
+    }
+    return String(error?.message || "Erreur inconnue");
 }
 
 function setStatus(message, kind) {
