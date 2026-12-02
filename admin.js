@@ -30,6 +30,9 @@ const adminTranslations = {
           uploading: "جارٍ رفع الملفات...",
           upload_success: "تم رفع الملفات بنجاح.",
           login_error: "تعذر تسجيل الدخول: ",
+          invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق من بيانات حساب Supabase، ولا تحذف المسافات داخل كلمة المرور إذا كانت جزءًا منها.",
+          email_not_confirmed: "يجب تأكيد البريد الإلكتروني لحساب Supabase قبل تسجيل الدخول.",
+          login_rate_limited: "محاولات تسجيل دخول كثيرة. انتظر قليلًا ثم أعد المحاولة.",
           data_error: "تعذر تحميل الوسائط: ",
           upload_error: "تعذر رفع الملف: ",
           delete_error: "تعذر حذف الملف: ",
@@ -83,6 +86,9 @@ const adminTranslations = {
           uploading: "Envoi des fichiers en cours...",
           upload_success: "Les fichiers ont été publiés.",
           login_error: "Connexion impossible : ",
+          invalid_credentials: "Adresse e-mail ou mot de passe incorrect. Vérifiez les identifiants du compte Supabase.",
+          email_not_confirmed: "Confirmez l’adresse e-mail du compte Supabase avant de vous connecter.",
+          login_rate_limited: "Trop de tentatives. Patientez un moment avant de réessayer.",
           data_error: "Chargement impossible : ",
           upload_error: "Envoi impossible : ",
           delete_error: "Suppression impossible : ",
@@ -449,7 +455,7 @@ loginForm.addEventListener("submit", async event => {
     try {
           const formData = new FormData(loginForm);
           const { data, error } = await supabaseClient.auth.signInWithPassword({
-                  email: formData.get("email"),
+                  email: String(formData.get("email") || "").trim(),
               password: formData.get("password")
           });
           if (error) throw error;
