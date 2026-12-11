@@ -118,7 +118,9 @@ create policy "Admins can delete SSTPW media"
     and (select public.is_site_admin())
   );
 
--- After creating the admin user in Supabase Authentication, add its UUID here:
--- insert into public.site_admins (user_id) values ('ADMIN_USER_UUID');
+-- After creating the admin user in Supabase Authentication, grant access by email:
+-- insert into public.site_admins (user_id)
+-- select id from auth.users where email = 'ADMIN_EMAIL'
+-- on conflict (user_id) do nothing;
 
 notify pgrst, 'reload schema';
