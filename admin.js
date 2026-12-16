@@ -11,11 +11,10 @@ const adminTranslations = {
           setup_step2: "ضع Project URL والمفتاح anon/public في supabase-config.js.",
           setup_step3: "نفّذ ملف إعداد الجداول والتخزين:",
           setup_sql: "تنزيل ملف SQL",
-          setup_step4: "أنشئ حساب المدير وأضف UUID الخاص به إلى جدول site_admins كما هو موضح داخل ملف SQL. سيُطلب إعداد TOTP عند أول دخول.",
+          setup_step4: "أضف UUID حساب المدير المعتمد إلى جدول site_admins.",
           setup_warning: "لا تضع مفتاح service_role في ملفات الموقع ولا ترسله لأحد.",
           email: "البريد الإلكتروني",
-          password: "كلمة المرور",
-          sign_in: "تسجيل الدخول",
+          send_magic_link: "إرسال رابط الدخول",
           signed_in_as: "تم تسجيل الدخول باسم",
           sign_out: "تسجيل الخروج",
           upload_title: "إضافة صور أو فيديو",
@@ -25,14 +24,13 @@ const adminTranslations = {
           upload_button: "رفع إلى الموقع",
           media_title: "الوسائط المنشورة",
           refresh: "تحديث",
-          signing_in: "جارٍ تسجيل الدخول...",
+          signing_in: "جارٍ إرسال رابط الدخول...",
           loading: "جارٍ تحميل الوسائط...",
           uploading: "جارٍ رفع الملفات...",
           upload_success: "تم رفع الملفات بنجاح.",
-          login_error: "تعذر تسجيل الدخول: ",
-          invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقق من بيانات حساب Supabase، ولا تحذف المسافات داخل كلمة المرور إذا كانت جزءًا منها.",
-          email_not_confirmed: "يجب تأكيد البريد الإلكتروني لحساب Supabase قبل تسجيل الدخول.",
-          login_rate_limited: "محاولات تسجيل دخول كثيرة. انتظر قليلًا ثم أعد المحاولة.",
+          login_error: "تعذر إرسال رابط الدخول: ",
+          magic_link_sent: "تم إرسال رابط الدخول إذا كان البريد مسجلاً. تفقد بريدك الإلكتروني.",
+          login_rate_limited: "طلبات كثيرة. انتظر قليلًا ثم أعد المحاولة.",
           data_error: "تعذر تحميل الوسائط: ",
           upload_error: "تعذر رفع الملف: ",
           delete_error: "تعذر حذف الملف: ",
@@ -67,11 +65,10 @@ const adminTranslations = {
           setup_step2: "Placez l’URL du projet et la clé anon/public dans supabase-config.js.",
           setup_step3: "Exécutez le fichier de configuration des tables et du stockage :",
           setup_sql: "Télécharger le fichier SQL",
-          setup_step4: "Créez le compte administrateur et ajoutez son UUID à site_admins comme indiqué dans le fichier SQL. La configuration TOTP sera demandée à la première connexion.",
+          setup_step4: "Ajoutez l’UUID du compte administrateur autorisé dans la table site_admins.",
           setup_warning: "Ne placez jamais la clé service_role dans les fichiers du site et ne la partagez pas.",
           email: "Adresse e-mail",
-          password: "Mot de passe",
-          sign_in: "Se connecter",
+          send_magic_link: "Envoyer le lien de connexion",
           signed_in_as: "Connecté en tant que",
           sign_out: "Se déconnecter",
           upload_title: "Ajouter des photos ou vidéos",
@@ -81,14 +78,13 @@ const adminTranslations = {
           upload_button: "Publier sur le site",
           media_title: "Médias publiés",
           refresh: "Actualiser",
-          signing_in: "Connexion en cours...",
+          signing_in: "Envoi du lien de connexion...",
           loading: "Chargement des médias...",
           uploading: "Envoi des fichiers en cours...",
           upload_success: "Les fichiers ont été publiés.",
-          login_error: "Connexion impossible : ",
-          invalid_credentials: "Adresse e-mail ou mot de passe incorrect. Vérifiez les identifiants du compte Supabase.",
-          email_not_confirmed: "Confirmez l’adresse e-mail du compte Supabase avant de vous connecter.",
-          login_rate_limited: "Trop de tentatives. Patientez un moment avant de réessayer.",
+          login_error: "Envoi du lien impossible : ",
+          magic_link_sent: "Si cette adresse correspond au compte autorisé, un lien de connexion vient d’être envoyé. Vérifiez votre boîte mail.",
+          login_rate_limited: "Trop de demandes. Attendez un moment avant de réessayer.",
           data_error: "Chargement impossible : ",
           upload_error: "Envoi impossible : ",
           delete_error: "Suppression impossible : ",
@@ -125,15 +121,6 @@ const adminStatus = document.getElementById("adminStatus");
 const setupNotice = document.getElementById("setupNotice");
 const setupGuide = document.getElementById("setupGuide");
 const adminMediaList = document.getElementById("adminMediaList");
-const mfaStep = document.getElementById("mfaStep");
-const mfaForm = document.getElementById("mfaForm");
-const mfaTitle = document.getElementById("mfaTitle");
-const mfaIntro = document.getElementById("mfaIntro");
-const mfaEnrollment = document.getElementById("mfaEnrollment");
-const mfaQr = document.getElementById("mfaQr");
-const mfaSecret = document.getElementById("mfaSecret");
-let pendingMfa;
-
 function text(key) {
     return adminTranslations[adminLanguage][key];
 }
@@ -170,7 +157,6 @@ function setLanguage(language) {
     if (adminMediaList.childElementCount === 0 && !dashboard.hidden) {
           adminMediaList.textContent = text("no_media");
     }
-      updateMfaText();
 }
 
 function getFileExtension(file) {
@@ -331,126 +317,79 @@ async function uploadFiles(event) {
     }
 }
 
-function updateMfaText() {
-    if (!pendingMfa) return;
-    const enrolling = pendingMfa.mode === "enroll";
-    mfaTitle.textContent = text(enrolling ? "mfa_enroll_title" : "mfa_challenge_title");
-    mfaIntro.textContent = text(enrolling ? "mfa_enroll_intro" : "mfa_challenge_intro");
-}
+async function requireAdmin(session) {
+    const { data, error } = await supabaseClient
+      .from("site_admins")
+      .select("user_id")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
 
-async function continueWithMfa(session) {
-    const { data: assurance, error: assuranceError } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assuranceError) throw assuranceError;
-    if (assurance.currentLevel === "aal2") {
-          await requireAdmin(session);
-          return;
+    if (error) throw error;
+    if (!data) {
+      const { error: signOutError } = await supabaseClient.auth.signOut();
+      if (signOutError) throw signOutError;
+      throw new Error(text("admin_only"));
     }
 
-    const { data: factors, error: factorsError } = await supabaseClient.auth.mfa.listFactors();
-    if (factorsError) throw factorsError;
-    const verifiedFactor = factors.totp.find(factor => factor.status === "verified");
-    if (verifiedFactor) {
-          const { data: challenge, error: challengeError } = await supabaseClient.auth.mfa.challenge({ factorId: verifiedFactor.id });
-          if (challengeError) throw challengeError;
-          pendingMfa = { mode: "challenge", factorId: verifiedFactor.id, challengeId: challenge.id };
-    } else {
-          const { data: enrollment, error: enrollmentError } = await supabaseClient.auth.mfa.enroll({
-                  factorType: "totp",
-                  friendlyName: "SSTPW Admin"
-          });
-          if (enrollmentError) throw enrollmentError;
-          pendingMfa = {
-                  mode: "enroll",
-                  factorId: enrollment.id,
-                  qrCode: enrollment.totp.qr_code,
-                  secret: enrollment.totp.secret
-          };
-          mfaQr.src = enrollment.totp.qr_code;
-          mfaSecret.textContent = enrollment.totp.secret;
-    }
-    updateMfaText();
-    mfaEnrollment.hidden = pendingMfa.mode !== "enroll";
-    mfaStep.hidden = false;
     loginForm.hidden = true;
-    mfaForm.querySelector('input[name="code"]').focus();
-}
-
-async function verifyMfa(event) {
-    event.preventDefault();
-    if (!pendingMfa) return;
-    const submitButton = mfaForm.querySelector('button[type="submit"]');
-    submitButton.disabled = true;
-    setStatus(text("mfa_verifying"));
-    try {
-          let challengeId = pendingMfa.challengeId;
-          if (pendingMfa.mode === "enroll") {
-                  const { data: challenge, error: challengeError } = await supabaseClient.auth.mfa.challenge({ factorId: pendingMfa.factorId });
-                  if (challengeError) throw challengeError;
-                  challengeId = challenge.id;
-          }
-          const { data, error } = await supabaseClient.auth.mfa.verify({
-                  factorId: pendingMfa.factorId,
-                  challengeId,
-                  code: new FormData(mfaForm).get("code")
-          });
-          if (error) throw error;
-          pendingMfa = undefined;
-          mfaStep.hidden = true;
-          mfaForm.reset();
-          await requireAdmin(data.session);
-          setStatus("");
-    } catch (error) {
-          dashboard.hidden = true;
-          mfaStep.hidden = false;
-          setStatus(`${text("login_error")}${formatLoginError(error)}`, "error");
-    } finally {
-          submitButton.disabled = false;
-    }
+    dashboard.hidden = false;
+    document.getElementById("adminEmailLabel").textContent = session.user.email || "";
+    await loadMedia();
 }
 
 async function initializeAdmin() {
     const client = typeof window.createSstpwSupabaseClient === "function"
       ? window.createSstpwSupabaseClient()
-          : null;
+      : null;
+
     if (!client) {
-          loginForm.hidden = true;
-          dashboard.hidden = true;
-          mfaStep.hidden = true;
-          setupGuide.hidden = false;
-          setupNotice.textContent = text("config_missing");
-          return;
+      loginForm.hidden = true;
+      dashboard.hidden = true;
+      setupGuide.hidden = false;
+      setupNotice.textContent = text("config_missing");
+      return;
     }
 
-  supabaseClient = client;
+    supabaseClient = client;
     loginForm.hidden = false;
+
     const { error: schemaError } = await supabaseClient
       .from("site_media")
       .select("id")
       .limit(1);
+
     if (isMissingTableError(schemaError)) {
-          loginForm.hidden = true;
-          dashboard.hidden = true;
-          mfaStep.hidden = true;
-          setupGuide.hidden = false;
-          setupNotice.textContent = text("database_missing");
-          return;
+      loginForm.hidden = true;
+      dashboard.hidden = true;
+      setupGuide.hidden = false;
+      setupNotice.textContent = text("database_missing");
+      return;
     }
     if (schemaError) throw schemaError;
 
+    // Support PKCE callback URLs; the default implicit flow is also restored by getSession().
+    const callbackUrl = new URL(window.location.href);
+    const authCode = callbackUrl.searchParams.get("code");
+    if (authCode) {
+      const { error } = await supabaseClient.auth.exchangeCodeForSession(authCode);
+      if (error) throw error;
+      callbackUrl.searchParams.delete("code");
+      window.history.replaceState({}, document.title, callbackUrl.pathname + callbackUrl.search + callbackUrl.hash);
+    }
+
     const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
-      if (data.session) await continueWithMfa(data.session);
+
+    if (data.session) {
+      await requireAdmin(data.session);
+    } else {
+      loginForm.hidden = false;
+      dashboard.hidden = true;
+    }
 }
 
-document.getElementById("adminLangBtn").addEventListener("click", async () => {
+document.getElementById("adminLangBtn").addEventListener("click", () => {
     setLanguage(adminLanguage === "ar" ? "fr" : "ar");
-    if (supabaseClient && !dashboard.hidden) {
-          try {
-                  await loadMedia();
-          } catch (error) {
-                  setStatus(`${text("data_error")}${error.message}`, "error");
-          }
-    }
 });
 
 loginForm.addEventListener("submit", async event => {
@@ -458,40 +397,32 @@ loginForm.addEventListener("submit", async event => {
     const submitButton = loginForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
     setStatus(text("signing_in"));
+
     try {
-          const formData = new FormData(loginForm);
-          const { data, error } = await supabaseClient.auth.signInWithPassword({
-                  email: String(formData.get("email") || "").trim(),
-              password: formData.get("password")
-          });
-          if (error) throw error;
-          await continueWithMfa(data.session);
-          setStatus("");
+      const email = String(new FormData(loginForm).get("email") || "").trim();
+      const redirectUrl = new URL(window.location.href);
+      redirectUrl.search = "";
+      redirectUrl.hash = "";
+
+      const { error } = await supabaseClient.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: redirectUrl.toString()
+        }
+      });
+
+      if (error) throw error;
+      loginForm.reset();
+      setStatus(text("magic_link_sent"), "success");
     } catch (error) {
-          dashboard.hidden = true;
-          loginForm.hidden = false;
-          setStatus(`${text("login_error")}${formatLoginError(error)}`, "error");
+      setStatus(`${text("login_error")}${formatLoginError(error)}`, "error");
     } finally {
-          submitButton.disabled = false;
+      submitButton.disabled = false;
     }
 });
 
 uploadForm.addEventListener("submit", uploadFiles);
-mfaForm.addEventListener("submit", verifyMfa);
-
-document.getElementById("mfaCancelBtn").addEventListener("click", async () => {
-    try {
-          const { error } = await supabaseClient.auth.signOut();
-          if (error) throw error;
-          pendingMfa = undefined;
-          mfaStep.hidden = true;
-          mfaForm.reset();
-          loginForm.hidden = false;
-          setStatus("");
-    } catch (error) {
-          setStatus(`${text("setup_error")}${error.message}`, "error");
-    }
-});
 
 document.getElementById("signOutBtn").addEventListener("click", async () => {
     try {
