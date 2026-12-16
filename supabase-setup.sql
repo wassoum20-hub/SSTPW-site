@@ -27,11 +27,11 @@ as $$
     select 1
     from public.site_admins
     where user_id = auth.uid()
-  )
-  and coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2';
+  );
 $$;
 
 revoke all on function public.is_site_admin() from public;
+revoke all on function public.is_site_admin() from anon;
 grant execute on function public.is_site_admin() to authenticated;
 
 grant select on public.site_admins to authenticated;
