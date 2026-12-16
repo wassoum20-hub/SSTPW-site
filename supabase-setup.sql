@@ -5,6 +5,28 @@ create table if not exists public.site_admins (
   created_at timestamptz not null default now()
 );
 
+-- Normalize the legacy administrator UUID column name when upgrading an older setup.
+do $
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'site_admins'
+      and column_name = 'sstpw-site'
+  ) and not exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'site_admins'
+      and column_name = 'user_id'
+  ) then
+    alter table public.site_admins
+      rename column "sstpw-site" to user_id;
+  end if;
+end
+$;
+
 create table if not exists public.site_media (
   id uuid primary key default gen_random_uuid(),
   storage_path text not null unique,
